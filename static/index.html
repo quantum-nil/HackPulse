@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HackPulse — Spatial Hackathon Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Sunlit architectural backdrop + Dashboard-only motion graphics video -->
+  <div class="spatial-backdrop" aria-hidden="true">
+    <video id="dashboard-bg-video" class="bg-motion-video" autoplay loop muted playsinline preload="auto">
+      <source src="/static/hackpulse-1.mp4" type="video/mp4" />
+    </video>
+    <div class="light-beam beam-1"></div>
+    <div class="light-beam beam-2"></div>
+    <div class="floor-glow"></div>
+  </div>
+
+  <!-- Left Floating Vertical Icon Dock -->
+  <aside class="side-dock" aria-label="Quick Navigation">
+    <button type="button" class="dock-icon active" data-tab-trigger="registered" title="My Hackathons" aria-label="My Hackathons">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+    </button>
+    <button type="button" class="dock-icon" data-tab-trigger="discovery" title="Daily Discovery" aria-label="Daily Discovery">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+      </svg>
+    </button>
+    <button type="button" class="dock-icon" data-tab-trigger="agent" title="AI Monitor & Planner" aria-label="AI Monitor & Planner">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/>
+      </svg>
+    </button>
+    <button type="button" id="dock-scan-btn" class="dock-icon" title="Scan Daily Feed" aria-label="Scan Daily Feed">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+      </svg>
+    </button>
+  </aside>
+
+  <div class="spatial-stage">
+    <!-- Floating Top Title Pill -->
+    <header class="floating-title-pill">
+      <h1 class="hero-title">HackPulse</h1>
+    </header>
+
+    <!-- Main Frosted Glass Canvas -->
+    <main class="glass-canvas">
+      <!-- Top Bento Row (matches reference spatial bento) -->
+      <section class="bento-top" aria-label="Dashboard Overview">
+        <!-- Dark Charcoal Spotlight Card: Next Hackathon Live Timer -->
+        <div class="glass-card card-dark spotlight-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow-dark">Next Hackathon</span>
+              <h2 id="master-timer-title" class="spotlight-title">Loading...</h2>
+            </div>
+            <div id="agent-status-pill" class="status-pill status-healthy" title="AI Agent Monitor Status">
+              <span class="pulse-dot"></span>
+              <span id="agent-status-text">Healthy</span>
+            </div>
+          </div>
+
+          <div id="master-timer-clock" class="timer-grid" aria-live="off">
+            <div class="time-box"><span class="t-val" data-unit="d">00</span><span class="t-lbl">DAYS</span></div>
+            <div class="time-sep">:</div>
+            <div class="time-box"><span class="t-val" data-unit="h">00</span><span class="t-lbl">HRS</span></div>
+            <div class="time-sep">:</div>
+            <div class="time-box"><span class="t-val" data-unit="m">00</span><span class="t-lbl">MIN</span></div>
+            <div class="time-sep">:</div>
+            <div class="time-box"><span class="t-val" data-unit="s">00</span><span class="t-lbl">SEC</span></div>
+          </div>
+        </div>
+
+        <!-- Light Frost Card: Circular Progress Rings -->
+        <div class="glass-card card-light rings-card">
+          <div class="card-head-sm">
+            <span class="card-label">Readiness &amp; Progress</span>
+          </div>
+          <div class="rings-row">
+            <div class="ring-item">
+              <svg class="ring-svg" viewBox="0 0 80 80">
+                <circle class="ring-track" cx="40" cy="40" r="32"/>
+                <circle id="ring-milestones" class="ring-fill" cx="40" cy="40" r="32" stroke-dasharray="201" stroke-dashoffset="201"/>
+              </svg>
+              <span id="ring-milestones-pct" class="ring-pct">0%</span>
+              <span class="ring-sub">Tasks Done</span>
+            </div>
+            <div class="ring-item">
+              <svg class="ring-svg" viewBox="0 0 80 80">
+                <circle class="ring-track" cx="40" cy="40" r="32"/>
+                <circle id="ring-planned" class="ring-fill" cx="40" cy="40" r="32" stroke-dasharray="201" stroke-dashoffset="201"/>
+              </svg>
+              <span id="ring-planned-pct" class="ring-pct">0%</span>
+              <span class="ring-sub">Planned</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Light Frost Card: Black Circular Stat Badges (like 1065 / ∞ / 7 in reference) -->
+        <div class="glass-card card-light analytics-card">
+          <div class="card-head-sm">
+            <span class="card-label">Hackathon Analytics</span>
+          </div>
+          <div class="black-circles-row">
+            <div class="stat-circle">
+              <strong id="kpi-registered">0</strong>
+              <span>Registered</span>
+            </div>
+            <div class="stat-circle">
+              <strong id="kpi-discovered">0</strong>
+              <span>Matches</span>
+            </div>
+            <div class="stat-circle">
+              <strong id="kpi-conflicts">0</strong>
+              <span>Conflicts</span>
+            </div>
+          </div>
+          <div class="mini-meta-row">
+            <span id="kpi-milestones" class="muted">0/0 milestones completed</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 1: My Hackathons Cards -->
+      <section id="tab-registered" class="tab-panel active">
+        <div class="section-bar">
+          <h2 class="section-heading">Registered Hackathons</h2>
+          <span class="muted">Click any card to view details &amp; AI schedule</span>
+        </div>
+        <div id="hackathons-grid" class="cards-grid"></div>
+        <div id="hackathons-empty" class="empty-state hidden">
+          <p>No registered hackathons yet. Click the <strong>+</strong> button below or register from Daily Discovery.</p>
+        </div>
+      </section>
+
+      <!-- Tab 2: Daily Discovery & Interests -->
+      <section id="tab-discovery" class="tab-panel hidden">
+        <div class="glass-card card-light interests-bar">
+          <div>
+            <h2 class="section-heading">Daily Discovery &amp; Interests</h2>
+            <p class="muted">Daily background scanner filters upcoming hackathons matching your tags.</p>
+          </div>
+          <div class="inline-form">
+            <form id="interest-form" class="inline-form">
+              <input type="text" id="interest-input" placeholder="Add interest (e.g. Robotics)" required />
+              <button type="submit" class="btn btn-dark">Add</button>
+            </form>
+            <button type="button" id="btn-scan-now" class="btn btn-outline">Scan Now</button>
+          </div>
+        </div>
+        <div id="interests-chips" class="chips-row"></div>
+        <div id="discovery-grid" class="cards-grid"></div>
+        <div id="discovery-empty" class="empty-state hidden">
+          <p>No new matching hackathons right now. Try broader interests or click <strong>Scan Now</strong>.</p>
+        </div>
+      </section>
+
+      <!-- Tab 3: AI Agent Monitor & Planner -->
+      <section id="tab-agent" class="tab-panel hidden">
+        <div class="agent-layout">
+          <div class="glass-card card-dark agent-card">
+            <div class="agent-card-header">
+              <h2>AI Monitor &amp; Alerts</h2>
+              <button type="button" id="btn-refresh-monitor" class="btn btn-glass-light">Refresh</button>
+            </div>
+            <p id="next-scan-info" class="muted-light">Next daily discovery scan: calculating...</p>
+            <div id="monitor-alerts" class="alerts-list"></div>
+
+            <h3 class="section-sub">Ask AI Planner Agent</h3>
+            <form id="agent-ask-form" class="inline-form">
+              <input type="text" id="agent-ask-input" class="input-dark" placeholder="Ask about conflicts, deadlines, or prep..." required />
+              <button type="submit" class="btn btn-white">Ask AI</button>
+            </form>
+            <div id="agent-reply-box" class="agent-reply hidden"></div>
+          </div>
+
+          <div class="glass-card card-light agent-card">
+            <h2>Live Agent Activity Log</h2>
+            <div id="agent-logs" class="logs-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Floating Pill Navigation Dock (matches reference bottom bar) -->
+    <nav class="bottom-pill-nav" role="tablist" aria-label="Main Navigation">
+      <button type="button" class="pill-tab active" role="tab" aria-selected="true" data-tab="registered">
+        Dashboard
+      </button>
+      <button type="button" class="pill-tab" role="tab" aria-selected="false" data-tab="discovery">
+        Discovery <span id="badge-discovered" class="pill-badge">0</span>
+      </button>
+      <button type="button" class="pill-tab" role="tab" aria-selected="false" data-tab="agent">
+        AI Monitor
+      </button>
+      <div id="bg-video-controls" class="pill-controls-group">
+        <span class="pill-divider" aria-hidden="true"></span>
+        <button type="button" id="btn-toggle-video" class="pill-control" title="Switch background video">Video 1/2</button>
+        <button type="button" id="btn-toggle-blur" class="pill-control" title="Increase or decrease background video blur">Blur: Soft</button>
+      </div>
+      <button type="button" id="btn-open-add" class="pill-add-btn" title="Register New Hackathon" aria-label="Register New Hackathon">
+        +
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal 1: Hackathon Details & AI Schedule -->
+  <dialog id="detail-dialog" class="modal-dialog modal-lg" closedby="any" aria-labelledby="detail-title">
+    <div class="modal-header">
+      <div>
+        <span id="detail-status-badge" class="status-badge">UPCOMING</span>
+        <h1 id="detail-title" class="modal-title">Hackathon Title</h1>
+        <p id="detail-meta" class="muted"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="Close details">&times;</button>
+      </form>
+    </div>
+
+    <div class="modal-body">
+      <div class="detail-timer-banner">
+        <span class="muted">TIME REMAINING</span>
+        <strong id="detail-countdown" class="mono-timer">00d : 00h : 00m : 00s</strong>
+      </div>
+
+      <p id="detail-description" class="detail-desc"></p>
+      <div id="detail-tags" class="chips-row"></div>
+
+      <div class="detail-actions-row">
+        <a id="detail-url" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Open Event Page</a>
+        <button type="button" id="btn-delete-hackathon" class="btn btn-danger">Remove Hackathon</button>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="schedule-section">
+        <div class="schedule-header">
+          <h2>Schedule Plan &amp; Milestones</h2>
+          <div class="inline-form">
+            <input type="text" id="ai-plan-prompt" placeholder="Optional AI focus (e.g. solo build)" />
+            <button type="button" id="btn-ai-plan" class="btn btn-dark">AI Generate Schedule</button>
+          </div>
+        </div>
+
+        <ul id="detail-schedule-list" class="schedule-list"></ul>
+
+        <form id="manual-milestone-form" class="milestone-form">
+          <input type="text" id="ms-title" placeholder="Custom milestone title" required />
+          <input type="datetime-local" id="ms-start" required />
+          <input type="datetime-local" id="ms-end" required />
+          <button type="submit" class="btn btn-outline">+ Add</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 2: Add Registered Hackathon -->
+  <dialog id="add-dialog" class="modal-dialog" closedby="any" aria-labelledby="add-title">
+    <div class="modal-header">
+      <h1 id="add-title" class="modal-title">Register New Hackathon</h1>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="Close">&times;</button>
+      </form>
+    </div>
+
+    <form id="add-hackathon-form" class="modal-body form-stack">
+      <label>
+        <span>Hackathon Title *</span>
+        <input type="text" name="title" required autofocus placeholder="e.g. Gemini Global AI Hack" />
+      </label>
+      <div class="form-row">
+        <label>
+          <span>Organizer</span>
+          <input type="text" name="organizer" placeholder="e.g. Devpost / MLH" />
+        </label>
+        <label>
+          <span>Location</span>
+          <input type="text" name="location" value="Online" />
+        </label>
+      </div>
+      <div class="form-row">
+        <label>
+          <span>Start Date &amp; Time *</span>
+          <input type="datetime-local" name="start_date" required />
+        </label>
+        <label>
+          <span>End Date &amp; Time *</span>
+          <input type="datetime-local" name="end_date" required />
+        </label>
+      </div>
+      <label>
+        <span>Event URL</span>
+        <input type="url" name="url" placeholder="https://..." />
+      </label>
+      <label>
+        <span>Tags (comma-separated)</span>
+        <input type="text" name="tags" placeholder="AI, Python, Web" />
+      </label>
+      <label>
+        <span>Description / Notes</span>
+        <textarea name="description" rows="3" placeholder="Theme, team notes, or goals..."></textarea>
+      </label>
+      <div class="form-actions">
+        <button type="button" id="btn-cancel-add" class="btn btn-outline">Cancel</button>
+        <button type="submit" class="btn btn-dark">Save &amp; Start Timer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
