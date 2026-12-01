@@ -34,9 +34,9 @@ def run_site_health_check(log_findings: bool = False, user_id: int = 1) -> Dict[
         all_schedules = [dict(r) for r in conn.execute("SELECT * FROM schedules").fetchall()]
         schedules = [s for s in all_schedules if s["hackathon_id"] in hack_ids]
         discovered_count = conn.execute(
-            "SELECT COUNT(*) FROM discovered_hackathons WHERE user_id = ? AND is_dismissed = 0 AND is_registered = 0",
+            "SELECT COUNT(*) AS cnt FROM discovered_hackathons WHERE user_id = ? AND is_dismissed = 0 AND is_registered = 0",
             (user_id,),
-        ).fetchone()[0]
+        ).fetchone()["cnt"]
         logs = [
             dict(r)
             for r in conn.execute(
