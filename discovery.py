@@ -1,7 +1,7 @@
 import json
 import re
 from datetime import datetime, timedelta
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 import httpx
 
 from database import get_db, add_agent_log, utc_now_iso
@@ -157,85 +157,100 @@ def _curated_upcoming_fallback() -> List[Dict[str, Any]]:
     return results
 
 
-def run_daily_discovery(trigger: str = "scheduled") -> Dict[str, Any]:
+def run_daily_discovery(trigger: str = "scheduled", user_id: Optional[int] = None) -> Dict[str, Any]:
     """
     Search public sources for upcoming hackathons matching user interests,
     store new matches in SQLite, and log the run for the AI Monitor.
     """
     with get_db() as conn:
-        interests = [
-            row["keyword"].strip().lower()
-            for row in conn.execute("SELECT keyword FROM interests").fetchall()
-            if row["keyword"].strip()
-        ]
-        registered_titles = {
-            row["title"].strip().lower()
-            for row in conn.execute("SELECT title FROM hackathons").fetchall()
-        }
+        if user_id is None:
+            user_ids = [r["id"] for r in conn.execute("SELECT id FROM users").fetchall()]
+            if not user_ids:
+                user_ids = [1]
+        else:
+            user_ids = [user_id]
 
     live_items = _fetch_devpost_upcoming()
     candidates = live_items if live_items else _curated_upcoming_fallback()
     if live_items:
-        # Also include curated items if live feed returned few results
         candidates.extend(_curated_upcoming_fallback())
 
-    added_count = 0
-    matched_count = 0
+    total_added = 0
+    total_matched = 0
 
-    with get_db() as conn:
-        for item in candidates:
-            if item["title"].strip().lower() in registered_titles:
-                continue
+    for uid in user_ids:
+        with get_db() as conn:
+            interests = [
+                row["keyword"].strip().lower()
+                for row in conn.execute("SELECT keyword FROM interests WHERE user_id = ?", (uid,)).fetchall()
+                if row["keyword"].strip()
+            ]
+            registered_titles = {
+                row["title"].strip().lower()
+                for row in conn.execute("SELECT title FROM hackathons WHERE user_id = ?", (uid,)).fetchall()
+            }
+            existing_ext_ids = {
+                row["external_id"]
+                for row in conn.execute("SELECT external_id FROM discovered_hackathons WHERE user_id = ?", (uid,)).fetchall()
+            }
 
-            haystack = " ".join(
-                [
-                    item["title"],
-                    item["description"],
-                    " ".join(item["tags"]),
-                ]
-            ).lower()
+            added_count = 0
+            matched_count = 0
 
-            matched = [kw for kw in interests if kw in haystack]
-            # If user has interests configured, prioritize matching ones; if none match, skip unless no interests set
-            if interests and not matched:
-                continue
+            for item in candidates:
+                if item["title"].strip().lower() in registered_titles:
+                    continue
 
-            matched_count += 1
-            cur = conn.execute(
-                """
-                INSERT OR IGNORE INTO discovered_hackathons
-                (external_id, title, organizer, description, url, location, tags, start_date, end_date, source, matched_interests, discovered_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    item["external_id"],
-                    item["title"],
-                    item["organizer"],
-                    item["description"],
-                    item["url"],
-                    item["location"],
-                    json.dumps(item["tags"]),
-                    item["start_date"],
-                    item["end_date"],
-                    item["source"],
-                    json.dumps(matched),
-                    utc_now_iso(),
-                ),
-            )
-            if cur.rowcount > 0:
+                haystack = " ".join([item["title"], item["description"], " ".join(item["tags"])]).lower()
+                matched = [kw for kw in interests if kw in haystack]
+                if interests and not matched:
+                    continue
+
+                matched_count += 1
+                if item["external_id"] in existing_ext_ids:
+                    continue
+
+                conn.execute(
+                    """
+                    INSERT INTO discovered_hackathons
+                    (user_id, external_id, title, organizer, description, url, location, tags, start_date, end_date, source, matched_interests, discovered_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        uid,
+                        item["external_id"],
+                        item["title"],
+                        item["organizer"],
+                        item["description"],
+                        item["url"],
+                        item["location"],
+                        json.dumps(item["tags"]),
+                        item["start_date"],
+                        item["end_date"],
+                        item["source"],
+                        json.dumps(matched),
+                        utc_now_iso(),
+                    ),
+                )
+                existing_ext_ids.add(item["external_id"])
                 added_count += 1
 
+        total_added += added_count
+        total_matched += matched_count
+        source_label = "Devpost Live + Curated" if live_items else "Curated Discovery Feed"
+        add_agent_log(
+            f"Daily discovery ({trigger}) scanned {len(candidates)} events via {source_label}: "
+            f"{matched_count} matched your interests, {added_count} new added.",
+            level="success" if added_count > 0 else "info",
+            category="discovery",
+            user_id=uid,
+        )
+
     source_label = "Devpost Live + Curated" if live_items else "Curated Discovery Feed"
-    add_agent_log(
-        f"Daily discovery ({trigger}) scanned {len(candidates)} events via {source_label}: "
-        f"{matched_count} matched your interests, {added_count} new added.",
-        level="success" if added_count > 0 else "info",
-        category="discovery",
-    )
     return {
         "scanned": len(candidates),
-        "matched": matched_count,
-        "added": added_count,
+        "matched": total_matched,
+        "added": total_added,
         "source": source_label,
         "timestamp": utc_now_iso(),
     }

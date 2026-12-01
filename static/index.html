@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HackPulse — Spatial Hackathon Dashboard</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
 </head>
 <body>
   <!-- Sunlit architectural backdrop + Dashboard-only motion graphics video -->
@@ -206,6 +206,9 @@
       <button type="button" id="btn-open-add" class="pill-add-btn" title="Register New Hackathon" aria-label="Register New Hackathon">
         +
       </button>
+      <span class="pill-divider" aria-hidden="true"></span>
+      <span id="user-name-pill" class="user-pill-badge">Account</span>
+      <button type="button" id="btn-logout" class="pill-control" title="Log Out">Logout</button>
     </nav>
   </div>
 
@@ -312,6 +315,6 @@
     </form>
   </dialog>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>

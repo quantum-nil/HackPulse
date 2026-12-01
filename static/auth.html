@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HackPulse — Sign In &amp; Login</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4" />
+</head>
+<body>
+  <div class="spatial-backdrop" aria-hidden="true">
+    <div class="light-beam beam-1"></div>
+    <div class="light-beam beam-2"></div>
+    <div class="floor-glow"></div>
+  </div>
+
+  <div class="spatial-stage auth-stage">
+    <header class="floating-title-pill">
+      <h1 class="hero-title">HackPulse</h1>
+    </header>
+
+    <main class="glass-canvas auth-canvas">
+      <div class="auth-grid">
+        <!-- Left: Catchy Product Overview -->
+        <section class="glass-card card-dark auth-showcase">
+          <span class="eyebrow-dark">Your Personal Hackathon Command Center</span>
+          <h2 class="auth-headline">Never Miss a Hackathon Deadline Again.</h2>
+          <p class="auth-lead">
+            Track every registered hackathon with continuous live timers, discover upcoming events daily, and let your AI Planner build winning schedules.
+          </p>
+
+          <div class="auth-features">
+            <div class="auth-feature-item">
+              <div class="auth-feature-dot">01</div>
+              <div>
+                <strong>Continuous Live Countdowns</strong>
+                <p>Real-time 1-second trackers showing exact days, hours, minutes, and seconds left.</p>
+              </div>
+            </div>
+            <div class="auth-feature-item">
+              <div class="auth-feature-dot">02</div>
+              <div>
+                <strong>Daily Interest-Matched Discovery</strong>
+                <p>Scans upcoming hackathons every day for AI, Web, Cloud, Python, and your custom tags.</p>
+              </div>
+            </div>
+            <div class="auth-feature-item">
+              <div class="auth-feature-dot">03</div>
+              <div>
+                <strong>AI Monitor &amp; Schedule Planner</strong>
+                <p>Detects overlapping dates, flags urgent deadlines, and generates 6-phase build roadmaps.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Sign In / Login Form + Google SSO -->
+        <section class="glass-card card-light auth-panel">
+          <div class="auth-mode-tabs" role="tablist">
+            <button type="button" id="tab-signup" class="auth-mode-btn active" role="tab" aria-selected="true">
+              Sign Up
+            </button>
+            <button type="button" id="tab-login" class="auth-mode-btn" role="tab" aria-selected="false">
+              Login
+            </button>
+          </div>
+
+          <h2 id="auth-form-title" class="auth-form-heading">Create your HackPulse account</h2>
+          <p id="auth-form-sub" class="muted">Start tracking your hackathons and AI schedules in seconds.</p>
+
+          <div id="auth-alert" class="auth-alert hidden" role="alert"></div>
+
+          <!-- Google SSO Button -->
+          <a href="/api/auth/google/login" class="btn-google">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </a>
+
+          <div class="auth-divider"><span>or continue with email</span></div>
+
+          <form id="auth-form" class="form-stack">
+            <label id="field-name-wrap">
+              <span>Full Name</span>
+              <input type="text" id="auth-name" name="name" placeholder="e.g. Nilavra" autocomplete="name" />
+            </label>
+            <label>
+              <span>Email Address</span>
+              <input type="email" id="auth-email" name="email" required placeholder="you@example.com" autocomplete="email" />
+            </label>
+            <label>
+              <span>Password</span>
+              <div class="password-input-wrap">
+                <input type="password" id="auth-password" name="password" required minlength="6" placeholder="At least 6 characters" autocomplete="current-password" />
+                <button type="button" id="toggle-password" class="password-toggle-btn" aria-label="Show password" aria-pressed="false">
+                  Show
+                </button>
+              </div>
+            </label>
+            <button type="submit" id="auth-submit-btn" class="btn btn-dark auth-submit">
+              Create Account &amp; Enter Dashboard
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/auth.js?v=4"></script>
+</body>
+</html>

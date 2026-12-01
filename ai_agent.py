@@ -17,21 +17,31 @@ def _parse_iso(dt_str: str) -> Optional[datetime]:
         return None
 
 
-def run_site_health_check(log_findings: bool = False) -> Dict[str, Any]:
+def run_site_health_check(log_findings: bool = False, user_id: int = 1) -> Dict[str, Any]:
     """
     AI Monitor: inspects registered hackathons, schedule coverage,
     date conflicts, and upcoming urgent deadlines.
     """
     now = datetime.now()
     with get_db() as conn:
-        hackathons = [dict(r) for r in conn.execute("SELECT * FROM hackathons ORDER BY start_date ASC").fetchall()]
-        schedules = [dict(r) for r in conn.execute("SELECT * FROM schedules").fetchall()]
+        hackathons = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM hackathons WHERE user_id = ? ORDER BY start_date ASC", (user_id,)
+            ).fetchall()
+        ]
+        hack_ids = {h["id"] for h in hackathons}
+        all_schedules = [dict(r) for r in conn.execute("SELECT * FROM schedules").fetchall()]
+        schedules = [s for s in all_schedules if s["hackathon_id"] in hack_ids]
         discovered_count = conn.execute(
-            "SELECT COUNT(*) FROM discovered_hackathons WHERE is_dismissed = 0 AND is_registered = 0"
+            "SELECT COUNT(*) FROM discovered_hackathons WHERE user_id = ? AND is_dismissed = 0 AND is_registered = 0",
+            (user_id,),
         ).fetchone()[0]
         logs = [
             dict(r)
-            for r in conn.execute("SELECT * FROM agent_logs ORDER BY id DESC LIMIT 25").fetchall()
+            for r in conn.execute(
+                "SELECT * FROM agent_logs WHERE user_id = ? ORDER BY id DESC LIMIT 25", (user_id,)
+            ).fetchall()
         ]
 
     schedule_by_hack: Dict[int, List[Dict[str, Any]]] = {}
@@ -105,12 +115,14 @@ def run_site_health_check(log_findings: bool = False) -> Dict[str, Any]:
                 f"Monitor detected {len(conflicts)} schedule conflict(s): {conflicts[0]['message']}",
                 level="warning",
                 category="conflict",
+                user_id=user_id,
             )
         elif unplanned:
             add_agent_log(
                 f"Monitor check: {len(unplanned)} registered hackathon(s) need a schedule plan.",
                 level="info",
                 category="monitor",
+                user_id=user_id,
             )
 
     return {
@@ -211,10 +223,12 @@ def _build_deterministic_plan(hackathon: Dict[str, Any], user_prompt: str = "") 
     ]
 
 
-def generate_schedule_plan(hackathon_id: int, user_prompt: str = "") -> Dict[str, Any]:
+def generate_schedule_plan(hackathon_id: int, user_prompt: str = "", user_id: int = 1) -> Dict[str, Any]:
     """Generate and persist a tailored schedule plan for a registered hackathon."""
     with get_db() as conn:
-        row = conn.execute("SELECT * FROM hackathons WHERE id = ?", (hackathon_id,)).fetchone()
+        row = conn.execute(
+            "SELECT * FROM hackathons WHERE id = ? AND user_id = ?", (hackathon_id, user_id)
+        ).fetchone()
         if not row:
             raise ValueError("Hackathon not found")
         hackathon = dict(row)
@@ -276,15 +290,22 @@ def generate_schedule_plan(hackathon_id: int, user_prompt: str = "") -> Dict[str
         f"{engine} generated a {len(plan_items)}-phase schedule for '{hackathon['title']}'.",
         level="success",
         category="planner",
+        user_id=user_id,
     )
     return {"hackathon_id": hackathon_id, "engine": engine, "schedules": saved}
 
 
-def ask_agent(message: str, hackathon_id: Optional[int] = None) -> Dict[str, Any]:
+def ask_agent(message: str, hackathon_id: Optional[int] = None, user_id: int = 1) -> Dict[str, Any]:
     """Conversational AI assistant that monitors the site and advises on hackathon schedules."""
-    health = run_site_health_check(log_findings=False)
+    health = run_site_health_check(log_findings=False, user_id=user_id)
     with get_db() as conn:
-        hackathons = [dict(r) for r in conn.execute("SELECT id, title, start_date, end_date, tags FROM hackathons ORDER BY start_date ASC").fetchall()]
+        hackathons = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, title, start_date, end_date, tags FROM hackathons WHERE user_id = ? ORDER BY start_date ASC",
+                (user_id,),
+            ).fetchall()
+        ]
 
     context = {
         "now": datetime.now().isoformat(),
@@ -324,5 +345,5 @@ def ask_agent(message: str, hackathon_id: Optional[int] = None) -> Dict[str, Any
                 parts.append("No hackathons registered yet. Check the **Discover** tab or click **+ Add Hackathon**!")
         reply = "\n\n".join(parts)
 
-    add_agent_log(f"Agent responded to query: \"{message[:60]}\"", level="info", category="planner")
+    add_agent_log(f"Agent responded to query: \"{message[:60]}\"", level="info", category="planner", user_id=user_id)
     return {"reply": reply, "engine": engine, "health": health}

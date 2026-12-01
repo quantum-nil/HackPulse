@@ -44,6 +44,10 @@ async function api(path, options = {}) {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
+  if (res.status === 401) {
+    window.location.href = "/auth";
+    throw new Error("Authentication required");
+  }
   if (!res.ok) {
     const err = await res.text();
     throw new Error(err || `HTTP ${res.status}`);
@@ -636,6 +640,20 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   applyVideoPrefs();
+
+  // Load current user & wire Logout
+  api("/api/auth/me")
+    .then((user) => {
+      const pill = document.getElementById("user-name-pill");
+      if (pill && user?.name) pill.textContent = user.name;
+      localStorage.setItem("hp_has_signed_in", "1");
+    })
+    .catch(() => {});
+
+  document.getElementById("btn-logout")?.addEventListener("click", async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/auth";
+  });
 
   refreshAll();
   setInterval(tickTimers, 1000);

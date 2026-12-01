@@ -241,10 +241,11 @@ button, input, textarea, select {
   background: transparent;
   border: none;
   color: rgba(255, 255, 255, 0.78);
-  padding: 0.52rem 1.15rem;
+  padding: 0.52rem 1.05rem;
   border-radius: 999px;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -837,8 +838,226 @@ dialog::backdrop {
   .spatial-stage {
     padding: 1.25rem 1rem 6.5rem;
   }
-  .bento-top, .agent-layout, .milestone-form, .form-row {
+  .bento-top, .agent-layout, .milestone-form, .form-row, .auth-grid {
     grid-template-columns: 1fr;
   }
   .side-dock { display: none; }
+}
+
+/* Authentication Page Styles */
+.auth-stage {
+  padding: 2rem 1.5rem 3rem;
+}
+
+.auth-canvas {
+  max-width: 1020px;
+}
+
+.auth-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.auth-showcase {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.8rem;
+}
+
+.auth-headline {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--cream);
+}
+
+.auth-lead {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: rgba(255, 241, 228, 0.88);
+}
+
+.auth-features {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.auth-feature-item {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  background: rgba(43, 24, 32, 0.18);
+  border: 1px solid rgba(255, 241, 228, 0.22);
+  border-radius: 16px;
+  padding: 0.8rem 0.95rem;
+}
+
+.auth-feature-item strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--cream);
+  margin-bottom: 0.15rem;
+}
+
+.auth-feature-item p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: rgba(255, 241, 228, 0.8);
+}
+
+.auth-feature-dot {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--rose-deep);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.auth-panel {
+  padding: 1.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  background: rgba(203, 112, 135, 0.14);
+  padding: 0.3rem;
+  border-radius: 999px;
+}
+
+.auth-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.auth-mode-btn.active {
+  background: var(--rose-primary);
+  color: var(--cream);
+  box-shadow: 0 4px 12px rgba(155, 72, 94, 0.22);
+}
+
+.auth-form-heading {
+  margin: 0.2rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.btn-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid rgba(203, 112, 135, 0.28);
+  border-radius: 999px;
+  padding: 0.65rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(105, 45, 62, 0.08);
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.btn-google:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(105, 45, 62, 0.14);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(203, 112, 135, 0.24);
+}
+
+.auth-submit {
+  width: 100%;
+  padding: 0.7rem 1.2rem;
+  font-size: 0.92rem;
+  margin-top: 0.25rem;
+}
+
+.auth-alert {
+  background: rgba(203, 112, 135, 0.16);
+  border: 1px solid var(--rose-primary);
+  color: var(--rose-deep);
+  border-radius: 14px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.user-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--cream);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.3rem 0.6rem;
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap input {
+  width: 100%;
+  padding-right: 4.2rem;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 0.45rem;
+  background: rgba(203, 112, 135, 0.14);
+  border: 1px solid rgba(203, 112, 135, 0.25);
+  color: var(--rose-deep);
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.password-toggle-btn:hover {
+  background: var(--rose-primary);
+  color: var(--cream);
 }
