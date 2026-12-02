@@ -27,6 +27,12 @@ from database import (
     verify_password,
 )
 from discovery import run_daily_discovery
+from notifications import (
+    build_ics_calendar,
+    check_and_send_deadline_emails,
+    is_smtp_configured,
+    send_test_email,
+)
 
 BASE_DIR = Path(__file__).parent
 STATIC_DIR = BASE_DIR / "static"
@@ -67,6 +73,13 @@ async def lifespan(app: FastAPI):
         "interval",
         hours=6,
         id="agent_monitor",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        lambda: check_and_send_deadline_emails(),
+        "interval",
+        minutes=30,
+        id="deadline_email_alerts",
         replace_existing=True,
     )
     scheduler.start()
@@ -650,6 +663,55 @@ def create_ai_schedule(hackathon_id: int, payload: PlanRequest, user: dict = Dep
 @app.post("/api/agent/ask")
 def ask_ai_agent(payload: AgentAskRequest, user: dict = Depends(require_user)):
     return ask_agent(payload.message, payload.hackathon_id, user_id=user["id"])
+
+
+# --- Calendar Export (.ics) & Email Deadline Alerts ---
+@app.get("/api/hackathons/{hackathon_id}/calendar.ics")
+def export_hackathon_calendar(hackathon_id: int, user: dict = Depends(require_user)):
+    uid = user["id"]
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT * FROM hackathons WHERE id = ? AND user_id = ?", (hackathon_id, uid)
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Hackathon not found")
+        hackathon = dict(row)
+
+    ics_content = build_ics_calendar(hackathon)
+    safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in hackathon["title"]).strip("_") or "hackathon"
+    return Response(
+        content=ics_content,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}.ics"'},
+    )
+
+
+@app.get("/api/notifications/status")
+def notifications_status(user: dict = Depends(require_user)):
+    uid = user["id"]
+    with get_db() as conn:
+        sent_rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT hackathon_id, alert_type, sent_at FROM sent_notifications WHERE user_id = ? ORDER BY id DESC LIMIT 15",
+                (uid,),
+            ).fetchall()
+        ]
+    return {
+        "smtp_configured": is_smtp_configured(),
+        "user_email": user["email"],
+        "recent_alerts": sent_rows,
+    }
+
+
+@app.post("/api/notifications/test")
+def notifications_test(user: dict = Depends(require_user)):
+    return send_test_email(user)
+
+
+@app.post("/api/notifications/check")
+def notifications_check_now(user: dict = Depends(require_user)):
+    return check_and_send_deadline_emails(user_id=user["id"])
 
 
 if __name__ == "__main__":

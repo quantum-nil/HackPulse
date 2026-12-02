@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 DB_PATH = Path(__file__).parent / "hackathon_planner.db"
-_TABLES_WITH_ID = ("users", "hackathons", "schedules", "discovered_hackathons", "interests", "agent_logs")
+_TABLES_WITH_ID = ("users", "hackathons", "schedules", "discovered_hackathons", "interests", "agent_logs", "sent_notifications")
 
 
 def _get_database_url() -> str:
@@ -202,6 +202,14 @@ def init_db():
                     message TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS sent_notifications (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    hackathon_id INTEGER NOT NULL REFERENCES hackathons(id) ON DELETE CASCADE,
+                    alert_type TEXT NOT NULL,
+                    sent_at TEXT NOT NULL
+                );
                 """
             )
         return
@@ -289,6 +297,15 @@ def init_db():
                 category TEXT DEFAULT 'monitor',
                 message TEXT NOT NULL,
                 created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS sent_notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                hackathon_id INTEGER NOT NULL,
+                alert_type TEXT NOT NULL,
+                sent_at TEXT NOT NULL,
+                FOREIGN KEY (hackathon_id) REFERENCES hackathons(id) ON DELETE CASCADE
             );
             """
         )

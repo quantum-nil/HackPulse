@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HackPulse — Spatial Hackathon Dashboard</title>
-  <link rel="stylesheet" href="/static/styles.css?v=3" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
 </head>
 <body>
   <!-- Sunlit architectural backdrop + Dashboard-only motion graphics video -->
@@ -180,6 +180,15 @@
           </div>
 
           <div class="glass-card card-light agent-card">
+            <div class="agent-card-header">
+              <h2>Deadline Email Alerts</h2>
+              <button type="button" id="btn-test-email" class="btn btn-dark">Send Test Email</button>
+            </div>
+            <p id="email-alert-status" class="muted">Checking email alert status...</p>
+            <div class="inline-form">
+              <button type="button" id="btn-check-alerts" class="btn btn-outline">Check Deadlines Now</button>
+            </div>
+            <hr class="divider" />
             <h2>Live Agent Activity Log</h2>
             <div id="agent-logs" class="logs-list"></div>
           </div>
@@ -235,7 +244,11 @@
       <div id="detail-tags" class="chips-row"></div>
 
       <div class="detail-actions-row">
-        <a id="detail-url" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Open Event Page</a>
+        <div class="inline-form">
+          <a id="detail-url" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Open Event Page</a>
+          <a id="detail-ics-link" href="#" download class="btn btn-dark">Download .ics</a>
+          <a id="detail-gcal-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Google Calendar</a>
+        </div>
         <button type="button" id="btn-delete-hackathon" class="btn btn-danger">Remove Hackathon</button>
       </div>
 
@@ -315,6 +328,6 @@
     </form>
   </dialog>
 
-  <script src="/static/app.js?v=3"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

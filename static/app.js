@@ -329,6 +329,23 @@ function openDetailModal(hackathonId) {
     urlBtn.classList.add("hidden");
   }
 
+  // Calendar Export (.ics + Google Calendar)
+  const icsLink = document.getElementById("detail-ics-link");
+  if (icsLink) icsLink.href = `/api/hackathons/${h.id}/calendar.ics`;
+
+  const gcalLink = document.getElementById("detail-gcal-link");
+  if (gcalLink) {
+    const toGcalDt = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+    const params = new URLSearchParams({
+      action: "TEMPLATE",
+      text: h.title,
+      dates: `${toGcalDt(h.start_date)}/${toGcalDt(h.end_date)}`,
+      details: h.description || `Hackathon by ${h.organizer || "Community"}`,
+      location: h.location || "Online",
+    });
+    gcalLink.href = `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
   const tagsEl = document.getElementById("detail-tags");
   tagsEl.innerHTML = (h.tags || []).map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join("");
 
@@ -399,6 +416,15 @@ async function loadInterests() {
 async function loadMonitor() {
   state.monitor = await api("/api/agent/monitor");
   renderMonitor();
+  try {
+    const notif = await api("/api/notifications/status");
+    const statusEl = document.getElementById("email-alert-status");
+    if (statusEl) {
+      statusEl.textContent = notif.smtp_configured
+        ? `Active — automatic reminders will be emailed to ${notif.user_email} (48h/24h before start & 24h/6h/2h before deadline).`
+        : `SMTP not configured yet for ${notif.user_email}. Add SMTP_USER & SMTP_PASS in .env / Render to enable automatic emails.`;
+    }
+  } catch {}
 }
 
 async function refreshAll(keepModal = false) {
@@ -577,6 +603,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // AI Monitor & Ask
   document.getElementById("btn-refresh-monitor").addEventListener("click", loadMonitor);
+  document.getElementById("btn-test-email")?.addEventListener("click", async () => {
+    const statusEl = document.getElementById("email-alert-status");
+    const res = await api("/api/notifications/test", { method: "POST" });
+    if (statusEl) statusEl.textContent = res.message;
+    await loadMonitor();
+  });
+  document.getElementById("btn-check-alerts")?.addEventListener("click", async () => {
+    const statusEl = document.getElementById("email-alert-status");
+    const res = await api("/api/notifications/check", { method: "POST" });
+    if (statusEl) {
+      statusEl.textContent = res.smtp_configured
+        ? `Checked ${res.checked} hackathon(s) — sent ${res.sent} new deadline alert(s).`
+        : "SMTP not configured yet. Add SMTP_USER & SMTP_PASS in .env / Render.";
+    }
+    await loadMonitor();
+  });
   document.getElementById("agent-ask-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = document.getElementById("agent-ask-input");
