@@ -24,7 +24,15 @@ It authenticates users via **Email/Password** or **Google SSO (OAuth 2.0)**, tra
 - **Live + Fallback Sources**: Fetches upcoming public hackathons from the Devpost API (`https://devpost.com/api/hackathons`) with a curated future-dated fallback catalog, deduplicating against already-registered events.
 - **One-Click Registration**: Promote any discovered hackathon directly into **My Hackathons** with an active live timer.
 
-### 4. AI Agent Monitor & Schedule Planner
+### 4. Automated Deadline Email Alerts & Calendar Export
+- **Proactive Email Reminders (`notifications.py`)**:
+  - Background `APScheduler` job checks all registered hackathons every **30 minutes** and sends one-time email alerts (deduplicated in `sent_notifications`) at **48h & 24h before start** and **24h, 6h & 2h before the submission deadline ends**.
+  - Supports **Brevo** (`BREVO_API_KEY`) and **Resend** (`RESEND_API_KEY`) over **HTTPS (port 443)** for full compatibility with Render's free tier, with `SMTP_*` fallback.
+  - Includes **Send Test Email** and **Check Deadlines Now** controls in the **AI Monitor** tab.
+- **One-Click Calendar Export (`.ics` & Google Calendar)**:
+  - Every hackathon's detail modal includes **Download `.ics`** (an RFC 5545 calendar file with both the event and a `[DEADLINE] Submission Due` event carrying **24-hour** and **2-hour** `VALARM` reminders) and a pre-filled **Google Calendar** link.
+
+### 5. AI Agent Monitor & Schedule Planner
 - **Site & Schedule Monitoring**:
   - Runs periodic health checks (every 6 hours and on-demand) to detect **overlapping hackathon dates** (schedule conflicts), **urgent deadlines** (< 48 hours), and **unplanned hackathons**.
   - Records all system, discovery, conflict, and planner events in a live **Agent Activity Log**.
@@ -33,7 +41,7 @@ It authenticates users via **Email/Password** or **Google SSO (OAuth 2.0)**, tra
   - Supports **Google Gemini** (`gemini-2.5-flash`) when `GEMINI_API_KEY` is set, with an automatic deterministic local planner fallback so all features work out-of-the-box.
 - **Interactive AI Planner Q&A**: Ask the agent about schedule conflicts, upcoming priorities, or prep advice in the **AI Monitor** tab.
 
-### 5. Rose & Cream Liquid Glassmorphism UI & Background Video Controls
+### 6. Rose & Cream Liquid Glassmorphism UI & Background Video Controls
 - **Color Palette & Glassmorphism**: Styled with `#CB7087` (primary rose), `#EDBECA` (soft blossom), `#FFD6DC` (blush), and `#FFF1E4` (warm cream), using multi-layered `backdrop-filter: blur(24px) saturate(180%)` cards, specular inner highlights, SVG circular progress rings, and rose circular analytics badges.
 - **Sansation Typography**: Bundled with the full **Sansation** font family (`Light`, `LightItalic`, `Regular`, `Italic`, `Bold`, `BoldItalic`) in `static/fonts/`.
 - **Dashboard-Only Background Videos**: Includes two local looping background videos (`hackpulse-1.mp4` and `hackpulse-2.mp4`) visible behind the cards only on the main **Dashboard** view, with bottom pill controls to switch videos (`Video 1/2` ↔ `Video 2/2`) and cycle blur levels (`Off` → `Soft` → `Med` → `High`).
@@ -60,6 +68,7 @@ hackathon-planner/
 ├── database.py             # Dual PostgreSQL/SQLite layer, auth hashing, schema init
 ├── discovery.py            # Daily hackathon discovery & interest matching engine
 ├── ai_agent.py             # AI site monitor, conflict detector, and schedule planner
+├── notifications.py        # Brevo/Resend HTTPS & SMTP deadline emails + .ics calendar export
 ├── requirements.txt        # Python dependencies
 ├── .gitignore
 └── static/
@@ -86,6 +95,7 @@ hackathon-planner/
 5. `discovered_hackathons` — Daily-discovered events per user (`user_id`, `external_id`, `title`, `organizer`, `url`, `tags`, `start_date`, `end_date`, `source`, `matched_interests`, `is_dismissed`, `is_registered`).
 6. `interests` — User interest keywords (`user_id`, `keyword`).
 7. `agent_logs` — Timestamped logs per user from the AI Monitor, Discovery Engine, and Schedule Planner.
+8. `sent_notifications` — Tracks sent deadline email alerts (`user_id`, `hackathon_id`, `alert_type`, `sent_at`) to prevent duplicate emails.
 
 ---
 
@@ -113,6 +123,10 @@ hackathon-planner/
 | `GET` | `/api/agent/monitor` | Get live site health, conflicts, urgent deadlines, and logs |
 | `POST` | `/api/agent/plan/{id}` | Generate an AI schedule plan for a hackathon |
 | `POST` | `/api/agent/ask` | Ask the AI Monitor & Planner agent a question |
+| `GET` | `/api/hackathons/{id}/calendar.ics` | Download `.ics` calendar file with 24h & 2h deadline alarms |
+| `GET` | `/api/notifications/status` | Check active email provider & recent sent alerts |
+| `POST` | `/api/notifications/test` | Send a test deadline alert email to the signed-in user |
+| `POST` | `/api/notifications/check` | Manually run deadline email checks now |
 
 ---
 
@@ -144,6 +158,8 @@ Create a `.env` file locally (excluded from Git) or add these in **Render → En
 - `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` — Google Cloud OAuth 2.0 credentials for **Continue with Google**.
 - `GOOGLE_REDIRECT_URI` — Optional explicit callback URL (auto-detected from request host if left blank; register `https://<your-app>.onrender.com/api/auth/google/callback` in Google Cloud Console).
 - `GEMINI_API_KEY` — Optional Google Gemini API key for AI schedule generation & Q&A.
+- `BREVO_API_KEY` / `RESEND_API_KEY` & `EMAIL_FROM` — HTTPS email API credentials for automated deadline alerts (recommended on Render Free Tier, which blocks outbound SMTP).
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` — Optional SMTP fallback credentials.
 
 ### 3. Run Locally or on Render
 - **Local**: `uvicorn app:app --host 127.0.0.1 --port 8000`
