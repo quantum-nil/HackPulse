@@ -4,11 +4,23 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from typing import Any, Dict, List, Optional
 
+import httpx
+
 from database import add_agent_log, get_db, utc_now_iso
 
 
+def get_email_provider() -> str:
+    if os.getenv("BREVO_API_KEY", "").strip():
+        return "Brevo HTTPS"
+    if os.getenv("RESEND_API_KEY", "").strip():
+        return "Resend HTTPS"
+    if os.getenv("SMTP_HOST", "").strip() and os.getenv("SMTP_USER", "").strip() and os.getenv("SMTP_PASS", "").strip():
+        return "SMTP"
+    return "Not configured"
+
+
 def is_smtp_configured() -> bool:
-    return bool(os.getenv("SMTP_HOST", "").strip() and os.getenv("SMTP_USER", "").strip() and os.getenv("SMTP_PASS", "").strip())
+    return get_email_provider() != "Not configured"
 
 
 def _parse_dt(dt_str: str) -> Optional[datetime]:
@@ -20,7 +32,58 @@ def _parse_dt(dt_str: str) -> Optional[datetime]:
         return None
 
 
+def _send_via_brevo(to_email: str, subject: str, text_body: str, html_body: str) -> tuple[bool, str]:
+    api_key = os.getenv("BREVO_API_KEY", "").strip()
+    sender = os.getenv("EMAIL_FROM", "").strip() or os.getenv("SMTP_FROM", "").strip() or os.getenv("SMTP_USER", "").strip() or to_email
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={"api-key": api_key, "Content-Type": "application/json", "Accept": "application/json"},
+                json={
+                    "sender": {"name": "HackPulse Alerts", "email": sender},
+                    "to": [{"email": to_email}],
+                    "subject": subject,
+                    "htmlContent": html_body,
+                    "textContent": text_body,
+                },
+            )
+            if 200 <= resp.status_code < 300:
+                return True, "Email sent via Brevo HTTPS API."
+            return False, f"Brevo API error ({resp.status_code}): {resp.text[:200]}"
+    except Exception as exc:
+        return False, f"Brevo request error: {exc}"
+
+
+def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str) -> tuple[bool, str]:
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    sender = os.getenv("RESEND_FROM", "").strip() or os.getenv("EMAIL_FROM", "").strip() or "onboarding@resend.dev"
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "from": f"HackPulse Alerts <{sender}>",
+                    "to": [to_email],
+                    "subject": subject,
+                    "html": html_body,
+                    "text": text_body,
+                },
+            )
+            if 200 <= resp.status_code < 300:
+                return True, "Email sent via Resend HTTPS API."
+            return False, f"Resend API error ({resp.status_code}): {resp.text[:200]}"
+    except Exception as exc:
+        return False, f"Resend request error: {exc}"
+
+
 def _send_email(to_email: str, subject: str, text_body: str, html_body: str) -> tuple[bool, str]:
+    if os.getenv("BREVO_API_KEY", "").strip():
+        return _send_via_brevo(to_email, subject, text_body, html_body)
+    if os.getenv("RESEND_API_KEY", "").strip():
+        return _send_via_resend(to_email, subject, text_body, html_body)
+
     host = os.getenv("SMTP_HOST", "").strip()
     port = int(os.getenv("SMTP_PORT", "587").strip() or "587")
     user = os.getenv("SMTP_USER", "").strip()
@@ -28,7 +91,7 @@ def _send_email(to_email: str, subject: str, text_body: str, html_body: str) -> 
     sender = os.getenv("SMTP_FROM", "").strip() or user
 
     if not (host and user and password):
-        return False, "SMTP is not configured (set SMTP_HOST, SMTP_USER, and SMTP_PASS in .env or Render)."
+        return False, "No email provider configured (set BREVO_API_KEY, RESEND_API_KEY, or SMTP_* in .env / Render)."
 
     msg = EmailMessage()
     msg["Subject"] = subject
